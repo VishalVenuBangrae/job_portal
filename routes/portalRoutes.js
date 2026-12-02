@@ -7,7 +7,7 @@ import Job from "../models/Job.js";
 import { protect } from "../middleware/authMiddleware.js";
 import { endpoint, fail, escapeHtml } from "../services/http.js";
 import { POSITIONS, TAGS } from "../services/matching.js";
-import { sendEmail } from "../controllers/authController.js";
+import { sendEmail } from "../services/email.js";
 const router = express.Router();
 router.get(
   "/options",

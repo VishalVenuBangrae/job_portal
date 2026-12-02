@@ -5,10 +5,10 @@ import jwt from "jsonwebtoken";
 import multer from "multer";
 import twilio from "twilio";
 import dotenv from "dotenv";
-import nodemailer from "nodemailer";
 import crypto from "crypto";
 import validator from "validator";
 import { sendDocument } from "../services/http.js";
+import { isEmailConfigured, sendEmail } from "../services/email.js";
 dotenv.config();
 // Generate JWT Token
 const generateToken = (id, tokenVersion = 0) => {
@@ -35,31 +35,6 @@ const sendSMS = async (to, body) => {
     body,
     from: TWILIO_PHONE,
     to,
-  });
-};
-// Nodemailer setup
-const transporter = nodemailer.createTransport({
-  host: process.env.EMAIL_HOST || "smtp.gmail.com",
-  port: Number(process.env.EMAIL_PORT || 587),
-  secure: process.env.EMAIL_PORT === "465",
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
-  },
-});
-// Check if email configuration is available
-const isEmailConfigured = process.env.EMAIL_USER && process.env.EMAIL_PASS;
-export const sendEmail = async (to, subject, html) => {
-  if (!isEmailConfigured) {
-    if (process.env.NODE_ENV === "test")
-      return { message: "Test delivery suppressed" };
-    throw new Error("Email delivery is not configured");
-  }
-  return transporter.sendMail({
-    from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
-    to,
-    subject,
-    html,
   });
 };
 // Helper to generate random code
@@ -155,13 +130,18 @@ export const register = async (req, res) => {
       emailVerified: false,
       emailVerificationCode,
     });
-    // Send verification email (if configured)
+    let verificationEmailSent = false;
     if (isEmailConfigured) {
-      await sendEmail(
-        email,
-        "Verify your email",
-        `<p>Your verification code is: <b>${emailVerificationCode}</b></p>`,
-      );
+      try {
+        await sendEmail(
+          email,
+          "Verify your email",
+          `<p>Your verification code is: <b>${emailVerificationCode}</b></p>`,
+        );
+        verificationEmailSent = true;
+      } catch (error) {
+        console.error("Could not send signup verification email:", error.message);
+      }
     }
     res.status(201).json({
       _id: user._id,
@@ -171,9 +151,10 @@ export const register = async (req, res) => {
       emailVerified: false,
       profileComplete: false,
       profileStatus: "active",
-      message: isEmailConfigured
+      verificationEmailSent,
+      message: verificationEmailSent
         ? "Account created. Please check your email for verification."
-        : "Account created. Email verification not configured.",
+        : "Account created. Use Send a new code to request your verification email.",
     });
   } catch (error) {
     res.status(400).json({ message: error.message });
@@ -409,13 +390,16 @@ export const resendVerificationEmail = async (req, res) => {
     user.emailVerificationExpiry = new Date(Date.now() + 10 * 60 * 1000);
     await user.save();
     await sendEmail(
-      email,
+      user.email,
       "Verify your email",
       `<p>Your new verification code is: <b>${newCode}</b></p>`,
     );
     res.json({ message: "Verification email resent" });
   } catch (error) {
-    res.status(400).json({ message: error.message });
+    console.error("Could not resend verification email:", error.message);
+    res.status(503).json({
+      message: "Could not send a verification code. Please try again later.",
+    });
   }
 };
 // @desc    Change password (logged-in user)

@@ -232,9 +232,13 @@ function auth() {
   } else if (page === "signup.html") {
     return signupFlow();
   } else if (page === "verify-email.html") {
+    const deliveryFailed = sessionStorage.getItem("signupVerificationEmailFailed");
+    sessionStorage.removeItem("signupVerificationEmailFailed");
     authLayout(
-      "Check your inbox",
-      "Enter the six-digit verification code. Codes expire after 10 minutes.",
+      deliveryFailed ? "Verify your email" : "Check your inbox",
+      deliveryFailed
+        ? "Your account was created, but we couldn’t send the email. Choose Send a new code to try again."
+        : "Enter the six-digit verification code. Codes expire after 10 minutes.",
       `<form id="auth">${field("email", "Email address", "email", localStorage.pendingVerifyEmail || "", "required")}${field("code", "Verification code", "text", "", 'required inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code"')}<button type="submit" class="btn primary">Verify email</button><button type="button" id="resend" class="btn">Send a new code</button></form><p class="auth-links"><a href="/login.html">Back to sign in</a></p>`,
     );
     bindForm("#auth", async (f) => {

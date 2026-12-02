@@ -27,13 +27,15 @@ All jobs, people and documents in this preview are sample data. Email delivery i
 npm ci
 ```
 
-Copy `.env.example` to `.env`, set `MONGO_URL`, a random `JWT_SECRET` of at least 32 characters, and SMTP credentials. Then:
+Copy `.env.example` to `.env`, set `MONGO_URL`, a random `JWT_SECRET` of at least 32 characters, and configure email delivery. Then:
 
 ```sh
 npm start
 ```
 
-Registration requires functioning SMTP for email verification. Startup fails clearly if the database or JWT configuration is missing. Use HTTPS and set `NODE_ENV=production` plus `ALLOWED_ORIGIN` for deployment. Do not use preview credentials or its test environment in production.
+Registration requires email delivery for verification. For Railway Hobby, set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN` (authorized with the `https://www.googleapis.com/auth/gmail.send` scope), and `EMAIL_FROM` (the authorized Gmail address, optionally with a display name) on the web service. Gmail API configuration takes precedence over SMTP. Google refresh tokens issued in OAuth Testing mode expire after seven days. SMTP remains available for environments that support it when all three Gmail credential variables are unset.
+
+Startup fails clearly if the database or JWT configuration is missing. Use HTTPS and set `NODE_ENV=production` plus `ALLOWED_ORIGIN` for deployment. Do not use preview credentials or its test environment in production.
 
 The app serves the `public/` directory. The old `client/build` is not the active frontend. The shared UI is in `public/portal.js`, `public/portal-enhancements.js` and `public/portal.css`.
 
@@ -41,7 +43,7 @@ The app serves the `public/` directory. The old `client/build` is not the active
 
 Automatic approval is enabled by default; email verification is still required. Set `ADMIN_EMAILS` to trusted staff email addresses. Those accounts see **Employer approvals**, where staff can review vessel name, call sign/MMSI and choose automatic or manual approval. Manual mode blocks pending/rejected employers from hiring tools. Recorded approvals are preserved; legacy accounts without a recorded decision require review in manual mode. Changing vessel identity in manual mode requires another review.
 
-Set `APP_URL` to the public HTTPS address for email links. Crew receive preselection notices in Notifications and by email. After 30 days without a login/profile update, the supplied reminder email gives seven further days before automatic inactivity. Failed notification emails remain queued for hourly retry. SMTP credentials are required for actual delivery.
+Set `APP_URL` to the public HTTPS address for email links. Crew receive preselection notices in Notifications and by email. After 30 days without a login/profile update, the supplied reminder email gives seven further days before automatic inactivity. Failed notification emails remain queued for hourly retry.
 
 Terms are separately formatted for crew and employers from `content/terms-source.txt`; rebuild with `python scripts/build-terms.py`. Bracketed legal placeholders still need final details.
 
@@ -67,4 +69,4 @@ npm run security:check
 
 ## Before launch
 
-SMTP, production data, final legal/privacy text and subscription billing/entitlement enforcement are still required. Do not treat the sample pricing page as an implemented payment system. Review the detailed launch checklist in [IMPLEMENTATION-NOTES.md](IMPLEMENTATION-NOTES.md).
+Email delivery, production data, final legal/privacy text and subscription billing/entitlement enforcement are still required. Do not treat the sample pricing page as an implemented payment system. Review the detailed launch checklist in [IMPLEMENTATION-NOTES.md](IMPLEMENTATION-NOTES.md).

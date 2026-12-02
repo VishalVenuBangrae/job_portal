@@ -131,7 +131,13 @@ async function signupFlow() {
     }
     busy(f, true);
     try {
-      await api("/auth/register", { method: "POST", body: new FormData(f) });
+      const result = await api("/auth/register", {
+        method: "POST",
+        body: new FormData(f),
+      });
+      if (result.verificationEmailSent === false)
+        sessionStorage.setItem("signupVerificationEmailFailed", "true");
+      else sessionStorage.removeItem("signupVerificationEmailFailed");
       localStorage.pendingVerifyEmail = f.email.value;
       location.href = "/verify-email.html";
     } catch (e) {

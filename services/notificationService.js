@@ -1,6 +1,6 @@
 import Notification from "../models/Notification.js";
 import User from "../models/User.js";
-import { sendEmail } from "../controllers/authController.js";
+import { sendEmail } from "./email.js";
 import { escapeHtml } from "./http.js";
 export function platformLink(path = "/crew-profile.html") {
   const base =
