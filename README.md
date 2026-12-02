@@ -37,6 +37,8 @@ Registration requires email delivery for verification. For Railway Hobby, set `G
 
 Startup fails clearly if the database or JWT configuration is missing. Use HTTPS and set `NODE_ENV=production` plus `ALLOWED_ORIGIN` for deployment. Do not use preview credentials or its test environment in production.
 
+For a web service whose public traffic comes through Railway's HTTP edge, set `TRUST_RAILWAY_EDGE_IP=true` to rate limit by the client IP reported by that edge. Enable this only when untrusted clients cannot access the service over private networking or a TCP proxy.
+
 The app serves the `public/` directory. The old `client/build` is not the active frontend. The shared UI is in `public/portal.js`, `public/portal-enhancements.js` and `public/portal.css`.
 
 ## Employer approval and notifications

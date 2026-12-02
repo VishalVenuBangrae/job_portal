@@ -1,13 +1,30 @@
-import rateLimit from 'express-rate-limit';
+import { isIP } from 'node:net';
+import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import helmet from 'helmet';
 import mongoSanitize from 'express-mongo-sanitize';
 import xss from 'xss-clean';
 import hpp from 'hpp';
 
+function clientIp(req) {
+  if (process.env.TRUST_RAILWAY_EDGE_IP === 'true') {
+    const edgeIp = req.get('X-Real-IP');
+    if (edgeIp && isIP(edgeIp)) return edgeIp;
+  }
+  return req.ip;
+}
+
+const clientIpKey = (req) => ipKeyGenerator(clientIp(req));
+
 // Rate limiting configurations
 export const createRateLimiters = () => {
+  // Railway's public HTTP edge overwrites X-Real-IP. Only opt in when all
+  // untrusted traffic comes through that edge.
+  const edgeOptions = process.env.TRUST_RAILWAY_EDGE_IP === 'true'
+    ? { keyGenerator: clientIpKey }
+    : {};
   // General API rate limiter
   const generalLimiter = rateLimit({
+    ...edgeOptions,
     windowMs: 15 * 60 * 1000, // 15 minutes
     max: 100, // limit each IP to 100 requests per windowMs
     message: {
@@ -26,6 +43,7 @@ export const createRateLimiters = () => {
 
   // Stricter rate limiting for authentication endpoints
   const authLimiter = rateLimit({
+    ...edgeOptions,
     windowMs: 15 * 60 * 1000, // 15 minutes
     max: 20, // limit each IP to 20 requests per windowMs (increased from 5)
     message: {
@@ -44,6 +62,7 @@ export const createRateLimiters = () => {
 
   // More lenient rate limiting for email verification
   const emailVerificationLimiter = rateLimit({
+    ...edgeOptions,
     windowMs: 15 * 60 * 1000, // 15 minutes
     max: 20, // limit each IP to 20 verification attempts per windowMs
     message: {
@@ -62,6 +81,7 @@ export const createRateLimiters = () => {
 
   // File upload rate limiter
   const uploadLimiter = rateLimit({
+    ...edgeOptions,
     windowMs: 60 * 60 * 1000, // 1 hour
     max: 10, // limit each IP to 10 uploads per hour
     message: {
@@ -258,7 +278,7 @@ export const securityLogger = (req, res, next) => {
       url: req.url,
       status: res.statusCode,
       duration: `${duration}ms`,
-      ip: req.ip,
+      ip: clientIp(req),
       userAgent: req.get('User-Agent')
     };
     
@@ -269,4 +289,4 @@ export const securityLogger = (req, res, next) => {
   });
   
   next();
-}; 
+};

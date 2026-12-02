@@ -39,9 +39,19 @@ async function googleRequest(url, options, operation) {
   }).catch(() => {
     throw new Error(`${operation} could not reach Google`);
   });
-  if (!response.ok)
-    throw new Error(`${operation} failed (HTTP ${response.status})`);
-  return response.json();
+  if (response.ok) return response.json();
+
+  const { error } = (await response.json().catch(() => null)) ?? {};
+  const reason = typeof error === "string"
+    ? error
+    : error?.details?.find?.(
+        (detail) => detail?.["@type"] === "type.googleapis.com/google.rpc.ErrorInfo",
+      )?.reason ?? error?.errors?.[0]?.reason ?? error?.status;
+  // Keep credentials, addresses, and Google response bodies out of the logs.
+  const label = typeof reason === "string" && /^[A-Za-z][A-Za-z0-9_]{0,79}$/.test(reason)
+    ? `: ${reason}`
+    : "";
+  throw new Error(`${operation} failed (HTTP ${response.status}${label})`);
 }
 
 async function sendWithGmail(message) {
